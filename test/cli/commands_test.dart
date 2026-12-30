@@ -785,6 +785,32 @@ void main() {
       );
     });
 
+    test('a recording made without a clock says what it lacks', () async {
+      // An app that does not tell its clock cannot be asked for the samples
+      // and the events of a window.
+      final app = FakeApp(frames_: [frame(1, startUs: 2000)], clockUs: null);
+
+      expect(await record(app), 0);
+
+      for (final (view, lacks) in [
+        ('cpu-top', 'CPU samples'),
+        ('cpu-packages', 'CPU samples'),
+        ('slices', 'timeline events'),
+      ]) {
+        out.clear();
+        final code = await FloxRunner(
+          out: out,
+          err: StringBuffer(),
+          commands: [ReportCommand(out)],
+        ).execute(['report', '--view=$view', p.join(temp.path, 'rec')]);
+        expect(code, 66, reason: view);
+        expect(
+          (envelope()['error'] as Map<String, Object?>)['message'],
+          'This recording has no $lacks.',
+        );
+      }
+    });
+
     test('keeps how long the CPU samples took to read', () async {
       final app = FakeApp(
         frames_: [frame(1, startUs: 2000)],

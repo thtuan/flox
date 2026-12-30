@@ -164,8 +164,10 @@ final class ReportCommand extends EvidenceCommand {
       );
     }
 
-    // CPU samples and timeline events exist only when the clock was read.
-    final clockStartUs = recording.clockStartUs!;
+    // CPU samples and timeline events exist only when the clock was read, so
+    // the clock is looked at after them: a recording without one then fails
+    // for what it lacks.
+    late final clockStartUs = recording.clockStartUs!;
     switch (view) {
       case 'cpu-packages':
         final (profile, cpuFile) = saved.cpu();
