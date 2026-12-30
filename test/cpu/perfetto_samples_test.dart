@@ -46,6 +46,21 @@ void main() {
     ]);
   });
 
+  test('reads a stack whose frames are packed in one field', () {
+    final decoded = PerfettoSamples.decode(
+      perfettoTrace(
+        functions: const [('a', null), ('b', null), ('c', null)],
+        samples: const [
+          (timestampUs: 5, stack: [2, 0, 1]),
+        ],
+        packed: true,
+      ),
+    );
+
+    expect(decoded.functions.map((f) => f.name), ['c', 'a', 'b']);
+    expect(decoded.samples.single.stack, [0, 1, 2]);
+  });
+
   test('a trace without samples is empty', () {
     final decoded = PerfettoSamples.decode(
       perfettoTrace(functions: const [('a', null)], samples: const []),

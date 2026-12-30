@@ -6,10 +6,12 @@ import 'dart:typed_data';
 /// [samples] is a list of indexes into them, innermost frame first.
 ///
 /// As the VM does, the functions go first and each stack with the first
-/// sample that has it.
+/// sample that has it. With [packed], the frames of a stack are written in
+/// one field, as a writer of protocol buffers may.
 Uint8List perfettoTrace({
   required List<(String, String?)> functions,
   required List<({int timestampUs, List<int> stack})> samples,
+  bool packed = false,
 }) {
   final paths =
       {
@@ -50,7 +52,12 @@ Uint8List perfettoTrace({
           ..._message(12, [
             ..._message(7, [
               ..._number(1, stacks['$stack'] = stacks.length + 1),
-              for (final index in stack.reversed) ..._number(2, index + 1),
+              if (packed)
+                ..._message(2, [
+                  for (final index in stack.reversed) ..._varint(index + 1),
+                ])
+              else
+                for (final index in stack.reversed) ..._number(2, index + 1),
             ]),
           ]),
         ..._message(66, [
